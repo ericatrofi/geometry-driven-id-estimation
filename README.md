@@ -37,11 +37,13 @@ are called from R using `reticulate`.
 
 ## Repository structure
 
+```text
 ├── R/              # estimator implementations and pipeline code
 ├── data/           # real datasets (or scripts to fetch them)
 ├── results/        # output tables and figures
 ├── scripts/        # entry-point scripts to reproduce experiments
 └── README.md
+```
 
 ## Requirements
 
