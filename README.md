@@ -39,9 +39,9 @@ are called from R using `reticulate`.
 
 ```text
 ├── R/              # estimator implementations and pipeline code
-├── data/           # real datasets (or scripts to fetch them)
-├── results/        # output tables and figures
-├── scripts/        # entry-point scripts to reproduce experiments
+├── Code/           # real datasets (or scripts to fetch them)
+├── Data/        # output tables and figures
+├── Results/        # entry-point scripts to reproduce experiments
 └── README.md
 ```
 
