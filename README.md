@@ -45,6 +45,6 @@ are called from R using `reticulate`.
 
 ## Requirements
 
-- R (version...)
+- R
 - Python via `reticulate`, with `dadapy` installed
 - R packages: `foreach`, `doRNG`, `T4transport`, IntrinsicDimension`
