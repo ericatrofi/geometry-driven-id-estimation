@@ -14,7 +14,7 @@ This repository implements and compares multiple approaches to intrinsic
 dimension (ID) estimation, with a focus on how geometric assumptions
 (Euclidean vs. geodesic distances, local vs. global neighborhood structure)
 affect estimation quality. A key contribution is extending adaptive
-neighborhood-size (k) selection — originally proposed for GRIDE/ABIDE — to
+neighborhood-size (k) selection, originally proposed for ABIDE, to
 estimators that typically rely on a fixed or globally-averaged k.
 
 ## Estimators empirically analyzed:
@@ -23,7 +23,7 @@ estimators that typically rely on a fixed or globally-averaged k.
 - **FCI** (Full Correlation Integral), including multiscale local variant
 - **ABID / RABID** (Angle-Based ID, and its curvature-robust variant)
 - **Wasserstein-based estimator** (Block et al., 2022), Euclidean and geodesic
-  variants.
+  variants are implemented, extending the theoretical implementation of the authors.
   
 Python-based implementations (via [DADApy](https://github.com/sissa-data-science/DADApy))
 are called from R using `reticulate`.
