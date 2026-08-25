@@ -1,0 +1,5 @@
+"distance","normalize","lambda_choice"
+"Euclidean",FALSE,0.05
+"Euclidean",TRUE,0.01
+"Geodesic",FALSE,0.05
+"Geodesic",TRUE,0.01
