@@ -17,15 +17,14 @@ affect estimation quality. A key contribution is extending adaptive
 neighborhood-size (k) selection — originally proposed for GRIDE/ABIDE — to
 estimators that typically rely on a fixed or globally-averaged k.
 
-## Estimators implemented
+## Estimators empirically analyzed:
 
-- **GRIDE** (Generalized Ratios ID Estimator)
 - **ABIDE** (Adaptive Binomial ID Estimator) — pointwise adaptive k selection
 - **FCI** (Full Correlation Integral), including multiscale local variant
 - **ABID / RABID** (Angle-Based ID, and its curvature-robust variant)
 - **Wasserstein-based estimator** (Block et al., 2022), Euclidean and geodesic
-  versions, with adaptively calibrated Sinkhorn regularization
-
+  variants.
+  
 Python-based implementations (via [DADApy](https://github.com/sissa-data-science/DADApy))
 are called from R using `reticulate`.
 
@@ -38,7 +37,6 @@ are called from R using `reticulate`.
 ## Repository structure
 
 ```text
-├── R/              # estimator implementations and pipeline code
 ├── Code/           # real datasets (or scripts to fetch them)
 ├── Data/        # output tables and figures
 ├── Results/        # entry-point scripts to reproduce experiments
