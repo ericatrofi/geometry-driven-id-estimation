@@ -1,0 +1,32 @@
+# R workspace dumps -- whole-session blobs, not curated results (some
+# are multiple GB: THESIS_environment.RData, Code/ID_environment.RData).
+*.RData
+*.RDataTmp
+.Rhistory
+.Rapp.history
+
+# Curated results: kept as .csv only (readable by anyone, renders as a
+# table on GitHub, diffable). The .rds twin is the same data as an
+# opaque R-only binary blob -- regenerable from the .csv or by
+# re-running the script, not tracked.
+*.rds
+
+# Python virtual environments
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# OS / editor junk
+.DS_Store
+.vscode/
+
+# Auto-generated leftover plot device output
+Rplots.pdf
+
+# Run logs (regenerable)
+*.log
+
+# Third-party dependency, its own git repo (github.com/vittorioerba/pyFCI)
+# -- clone separately per setup instructions, don't nest it in this repo
+pyFCI/

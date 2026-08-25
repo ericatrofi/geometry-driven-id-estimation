@@ -1,11 +1,4 @@
-"""
-Illustrazioni manifold per Introduzione/Method Overview (poster + tesi):
-piano piatto, Swiss Roll, sfera, Swiss Roll/Torus con assi. matplotlib
-mplot3d ha controllo pieno di elevazione+azimuth (a differenza di
-scatterplot3d in R), quindi si riesce a inquadrare bene la spirale
-dello Swiss Roll. File unico: tutte le forme (vecchie e nuove) vivono
-qui, cosi' e' sempre chiaro dove aggiungere la prossima.
-"""
+
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")

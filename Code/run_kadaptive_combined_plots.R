@@ -1,17 +1,19 @@
 # ================================================================
-# Standalone: rigenera SOLO le due figure combinate (ID-mean in fila
-# e k-mean in fila, per vary_d/vary_N/vary_noise) per l'esperimento
-# k-adaptive, a partire dai risultati gia' calcolati in
-# Code/k_adaptive_results.rds. Nessun nuovo calcolo di stimatori --
-# stessa logica di ID_K_adaptive.R (righe 394-631), estratta qui in
-# forma autosufficiente cosi' gira anche a R pulito.
+# Standalone: rigenera tutti i plot k-adaptive (ID-mean e k-mean per
+# vary_d/vary_N/vary_noise, le due combinate in riga, le coppie
+# impilate, la griglia a 6 pannelli, boxplot e heatmap) a partire dai
+# risultati gia' calcolati in Results/k_adaptive_results.rds. Nessun
+# nuovo calcolo di stimatori -- stessa logica di ID_K_adaptive.R
+# (righe 394-785), estratta qui in forma autosufficiente cosi' gira
+# anche a R pulito. Le tabelle LaTeX (kadaptive_table_*.tex) sono in
+# run_kadaptive_tables.R, non qui.
 # ================================================================
 source("Code/ID_plot_style.R")
 suppressMessages({
   library(dplyr); library(tidyr); library(ggplot2); library(patchwork); library(scales)
 })
 
-k_adaptive_results <- readRDS("Code/k_adaptive_results.rds") %>%
+k_adaptive_results <- readRDS("Results/k_adaptive_results.rds") %>%
   mutate(estimator = recode(estimator, "local FCI" = "FCI (local)"))
 n_sim <- length(unique(k_adaptive_results$sim))
 
@@ -230,4 +232,130 @@ combined_kmean_plot <- (kmean_d + kmean_N + kmean_noise) +
   theme(legend.position = "right")
 ggsave("combined_kmean_compar2.png", plot = combined_kmean_plot, path = "Images", width = 15, height = 5, bg = "transparent")
 
-message("Salvati: Images/combined_kstar_compar2.png, Images/combined_kmean_compar2.png")
+# ================================================================
+# Coppie impilate per scenario: ID-estimate + k-mean condividono lo
+# STESSO asse x (d, N o Noise). Titolo asse x tolto dal pannello sopra
+# (ID-estimate), tenuto solo su quello sotto (k-mean); margini stretti
+# per ridurre lo spazio tra i due. Legenda: solo quella del pannello
+# sotto (plot_layout(guides="collect") non fondeva le due, causa non
+# chiara -- piu' robusto nascondere quella sopra).
+# ================================================================
+tight_top    <- theme(axis.title.x = element_blank(),
+                       legend.position = "none",
+                       plot.margin = margin(t = 5.5, r = 5.5, b = 2, l = 5.5))
+tight_bottom <- theme(plot.margin = margin(t = 2, r = 5.5, b = 5.5, l = 5.5))
+
+combined_d_pair <- ((kstar_d_plot + tight_top) / (kmean_d + tight_bottom)) +
+  patchwork::plot_annotation(theme = theme(
+    plot.background = element_rect(fill = "transparent", color = NA)
+  )) &
+  theme(aspect.ratio = NULL)
+ggsave("combined_d_pair.png", plot = combined_d_pair, path = "Images", width = 6, height = 9, bg = "transparent")
+
+combined_N_pair <- ((kstar_plot_N + tight_top) / (kmean_N + tight_bottom)) +
+  patchwork::plot_annotation(theme = theme(
+    plot.background = element_rect(fill = "transparent", color = NA)
+  )) &
+  theme(aspect.ratio = NULL)
+ggsave("combined_N_pair.png", plot = combined_N_pair, path = "Images", width = 6, height = 9, bg = "transparent")
+
+combined_noise_pair <- ((kstar_plot_noise + tight_top) / (kmean_noise + tight_bottom)) +
+  patchwork::plot_annotation(theme = theme(
+    plot.background = element_rect(fill = "transparent", color = NA)
+  )) &
+  theme(aspect.ratio = NULL)
+ggsave("combined_noise_pair.png", plot = combined_noise_pair, path = "Images", width = 6, height = 9, bg = "transparent")
+
+# ================================================================
+# Griglia completa a 6 pannelli: riga sopra = ID-estimate (d, N,
+# noise), riga sotto = k-mean (d, N, noise) -- ogni colonna condivide
+# l'asse x, titolo x tolto dalla riga sopra (ridondante con quella
+# sotto). Stessa cosa per l'asse y per riga: tolta dal pannello
+# centrale e destro, tenuta solo su quello piu' a sinistra. Legenda
+# unica: visibile solo su kstar_d_plot, poi plot_layout(guides =
+# "collect") la sposta a destra di tutta la griglia.
+# ================================================================
+no_xtitle <- theme(axis.title.x = element_blank())
+no_ytitle <- theme(axis.title.y = element_blank())
+
+margin_top <- theme(plot.margin = margin(t = 5.5, r = 5.5, b = 2, l = 5.5))
+margin_bot <- theme(plot.margin = margin(t = 2, r = 5.5, b = 5.5, l = 5.5))
+
+p1 <- kstar_d_plot +
+  ggtitle(expression(paste("Varying ", italic(d)))) +
+  margin_top + no_xtitle +
+  guides(color = guide_legend(ncol = 1), linetype = guide_legend(ncol = 1)) +
+  theme(
+    legend.position   = c(0.28, 0.70),
+    legend.title      = element_blank(),
+    legend.text       = element_text(size = 12),
+    legend.key.height = unit(0.85, "lines"),
+    legend.key.width  = unit(1.2, "lines"),
+    legend.margin     = margin(t = 3, r = 5, b = 3, l = 5),
+    legend.background = element_rect(fill = scales::alpha("white", 0.85), color = "grey80", linewidth = 0.3),
+    legend.key        = element_rect(fill = "transparent", color = NA)
+  )
+
+p2 <- kstar_plot_N +
+  ggtitle(expression(paste("Varying ", italic(N)))) +
+  margin_top + no_xtitle + no_ytitle + guides(color = "none", linetype = "none")
+
+p3 <- kstar_plot_noise +
+  ggtitle(expression(paste("Varying noise ", sigma[epsilon]))) +
+  margin_top + no_xtitle + no_ytitle + guides(color = "none", linetype = "none")
+p4 <- kmean_d     + margin_bot + guides(color = "none", linetype = "none")
+p5 <- kmean_N     + margin_bot + no_ytitle + guides(color = "none", linetype = "none")
+p6 <- kmean_noise + margin_bot + no_ytitle + guides(color = "none", linetype = "none")
+
+plots_6 <- list(p1, p2, p3, p4, p5, p6)
+combined_6panel <- patchwork::wrap_plots(plots_6, ncol = 3) +
+  patchwork::plot_annotation(theme = theme(
+    plot.background = element_rect(fill = "transparent", color = NA)
+  )) &
+  theme(
+    aspect.ratio = NULL,
+    axis.text    = element_text(size = 12),
+    axis.title   = element_text(size = 16),
+    legend.text  = element_text(size = 12),
+    plot.title   = element_text(hjust = 0.5, face = "bold", size = 16, margin = margin(b = 6))
+  )
+ggsave("combined_6panel2.png", plot = combined_6panel, path = "Images", width = 14, height = 9, bg = "transparent")
+
+# ---------------------------------------------------------------
+# Boxplot: distribuzione di k_mean_star per stimatore, al variare di d
+# ---------------------------------------------------------------
+kmean_d_boxplot <- k_adaptive_results %>%
+  filter(scenario == "vary_d") %>%
+  ggplot(aes(x = factor(d), y = k_mean_star, fill = estimator)) +
+  geom_boxplot(alpha = 0.7) +
+  scale_fill_manual(values = id_colors, name = NULL) +
+  labs(x = "d", y = expression(bar(k)^"*")) +
+  theme_bw()
+ggsave("kstar_adaptive_boxplot.png", plot = kmean_d_boxplot, path = "Images", width = 15, height = 5)
+
+# ---------------------------------------------------------------
+# Heatmap: solo vary_d (l'unico sweep denso -- vary_d x vary_N insieme
+# lascerebbe la griglia quasi tutta vuota, sono due sweep separati con
+# l'altra variabile fissa)
+# ---------------------------------------------------------------
+summary_kstar_d_heat <- k_adaptive_results %>%
+  filter(scenario == "vary_d") %>%
+  group_by(estimator, d) %>%
+  summarise(k_mean_star_mean = mean(k_mean_star, na.rm = TRUE), .groups = "drop")
+
+kmean_d_heatmap <- ggplot(summary_kstar_d_heat, aes(x = factor(d), y = estimator, fill = k_mean_star_mean)) +
+  geom_tile(color = "white", linewidth = 0.5) +
+  geom_text(aes(label = round(k_mean_star_mean, 1)), size = 3.2, color = "white") +
+  scale_fill_viridis_c(name = expression(bar(k)^"*")) +
+  labs(x = "d", y = NULL) +
+  theme_bw() +
+  theme(
+    panel.grid       = element_blank(),
+    plot.background  = element_rect(fill = "transparent", color = NA),
+    panel.background = element_rect(fill = "white", color = NA)
+  )
+ggsave("kmean_d_heatmap.png", plot = kmean_d_heatmap, path = "Images", width = 7, height = 4, bg = "transparent")
+
+message("Salvati in Images/: combined_kstar_compar2.png, combined_kmean_compar2.png, ",
+        "combined_d_pair.png, combined_N_pair.png, combined_noise_pair.png, ",
+        "combined_6panel2.png, kstar_adaptive_boxplot.png, kmean_d_heatmap.png")

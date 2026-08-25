@@ -491,8 +491,6 @@ save.image(file = "bootstrap_workspace.RData")
 
 
 #========
-
-
 # INCREMENTAL RESAMPLING
 # Goal: Find minimum resample size needed for stable ID estimates
 incremental_resample <- function(d, alpha, N_start, N_max, N_step, n_sim) {

@@ -433,17 +433,65 @@ ggsave("compar_extra.png", plot = p_extra, path = "Images", width = 10, height =
 # Hypersphere completion, in two steps.
 #
 # Step 1 (d=3,10,30): compar_extra_DEF.rds only has Wasserstein, ABID,
-# ABIDE, global FCI -- RABID/local FCI/geodesic Wasserstein were run
-# separately by Code/run_hypersphere_missing.R (same grid as
-# extra_grid, n_sim=100) and saved to hypersphere_missing.rds; merged
-# in here.
+# ABIDE, global FCI -- RABID/local FCI/geodesic Wasserstein (same grid
+# as extra_grid, n_sim=100) are computed here (not a separate script
+# anymore) if hypersphere_missing.rds doesn't already exist.
 #
 # Step 2 (d=60): adds the point used in the thesis but missing from
-# Step 1's grid, regenerating it here (not a separate script anymore)
-# if not already present -- same estimators/parameters as
-# run_hypersphere_missing.R (k=100, kwass=30, lambda=0.05, centers=30).
+# Step 1's grid, regenerating it here if not already present -- same
+# estimators/parameters as Step 1 (k=100, kwass=30, lambda=0.05,
+# centers=30).
 # ================================================================
-hyp_missing <- readRDS("hypersphere_missing.rds")  # RABID, FCI_local, Wasserstein_geo
+if (!file.exists("hypersphere_missing.rds")) {
+  d_values_missing <- c(3, 10, 30)
+  grid_missing <- data.frame(type = "Hypersphere", d = d_values_missing,
+                              D = 2 * d_values_missing, N_tot = 5000)
+
+  cores <- parallel::detectCores()
+  cl <- makeCluster(max(cores - 4, 1))
+  registerDoParallel(cl)
+  set.seed(123)
+  registerDoRNG(123)
+  n_sim_missing <- 100
+  k_missing <- 100; kwass_missing <- 30; lambda_missing <- 0.05
+
+  all_missing <- list()
+  for (i in 1:nrow(grid_missing)) {
+    message("Hypersphere missing -- grid point ", i, " / ", nrow(grid_missing),
+            " (d = ", grid_missing$d[i], ")")
+    row <- grid_missing[i, ]
+
+    datasets <- foreach(sim = 1:n_sim_missing, .combine = list, .multicombine = TRUE,
+      .packages = c("intrinsicDimension")) %dorng% {
+      intrinsicDimension::hyperSphere(Ns = row$N_tot, d = row$d, n = row$D, sd = 0)
+    }
+
+    sim_results <- lapply(seq_along(datasets), function(sim) {
+      data <- datasets[[sim]]
+      nn <- FNN::get.knn(data, k = k_missing)$nn.index
+      knn_geo <- FNN::get.knn(data, k = kwass_missing)
+
+      data.frame(
+        sim = sim,
+        RABID           = tryCatch(compute_ABID_ID(data, k = k_missing, nn = nn, raw = TRUE), error = function(e) NA_real_),
+        FCI_local       = tryCatch(compute_local_FCI_fixed_k(data, k = k_missing, centers = 30), error = function(e) NA_real_),
+        Wasserstein_geo = tryCatch(ID_est_graph(data, alpha = 3, p = 1, k = kwass_missing, knn = knn_geo, lambda = lambda_missing), error = function(e) NA_real_)
+      )
+    })
+    sim_df <- do.call(rbind, sim_results)
+    all_missing[[i]] <- data.frame(row[rep(1, nrow(sim_df)), , drop = FALSE], sim_df,
+                                    row.names = NULL, check.names = FALSE)
+  }
+  stopCluster(cl)
+
+  hyp_missing <- do.call(rbind, all_missing)
+  rownames(hyp_missing) <- NULL
+  saveRDS(hyp_missing, "hypersphere_missing.rds")
+  write.csv(hyp_missing, "hypersphere_missing.csv", row.names = FALSE)
+  message("Generated hypersphere_missing.rds/.csv (RABID, FCI_local, Wasserstein_geo)")
+} else {
+  hyp_missing <- readRDS("hypersphere_missing.rds")  # RABID, FCI_local, Wasserstein_geo
+}
 hyp_old <- readRDS("compar_extra_DEF.rds") %>% filter(type == "Hypersphere")
 
 compar_extra_hypersphere <- hyp_old %>%

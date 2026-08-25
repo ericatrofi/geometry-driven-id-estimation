@@ -4,14 +4,12 @@
 
 # Required libraries (senza install.packages)
 
-library("Rdimtools")
 library("MASS")
 library("intrinsicDimension")
 library("transport")
 library('ggplot2')
 library("dplyr")
 library("doParallel")
-library("rsimsum")
 library("FNN")
 library(reticulate)
 library(gsl)          # analytical_FCI (hyperg_2F1)
@@ -64,7 +62,7 @@ ID_est <- function(data, alpha, N_tot = NULL, p=1) {
 # Geodesic Wasserstein: same estimator as ID_est, but on shortest-path
 # distances over a k-NN graph instead of raw Euclidean distances.
 # Consolidated here from several near-identical copies (run_torus_d.R,
-# run_swissroll_N.R, run_hypersphere_missing.R, ...).
+# run_swissroll_N.R, ID_Comparison.R's Hypersphere completion, ...).
 knn_graph_distance <- function(X, k = 100, knn = NULL) {
   n <- nrow(X)
   if (is.null(knn)) knn <- FNN::get.knn(X, k = k)
@@ -177,10 +175,14 @@ compute_local_FCI_adaptive_k <- function(data, k_star_vec, centers = 30,
   }
 
   k_used <- as.integer(k_star_vec[center_idx])
-  # floor at 20: below that threshold the FCI sigmoid fit (too few
-  # points) becomes numerically fragile and can segfault inside
-  # pyFCI's compiled numba code, which tryCatch cannot catch
-  k_used <- pmax(20L, pmin(k_used, N))
+  # Floor at 10 (was 20): below the FCI sigmoid fit becomes numerically
+  # fragile and can segfault inside pyFCI's compiled numba code, which
+  # tryCatch cannot catch. With NUMBA_DISABLE_JIT=1 set by the caller,
+  # native crashes convert to catchable Python exceptions instead, so
+  # the higher floor is no longer needed -- confirmed by the actual
+  # k_adaptive_results.rds run (floor=10, no crash). Revert to 20 if a
+  # future run crashes without NUMBA_DISABLE_JIT set.
+  k_used <- pmax(10L, pmin(k_used, N))
 
   ids <- vapply(seq_along(center_idx), function(j) {
     tryCatch(
@@ -194,10 +196,10 @@ compute_local_FCI_adaptive_k <- function(data, k_star_vec, centers = 30,
   }, numeric(1))
 
   valid <- is.finite(ids) & ids > 0
-  # k_mean: mean of the k ACTUALLY used (floor at 20 included) over
-  # centers with a successful fit -- different from k_current in
-  # run_adaptive_k, which reports the generic floor at 10 and doesn't
-  # reflect what local FCI actually used
+  # k_mean: mean of the k ACTUALLY used (floor included) over centers
+  # with a successful fit -- different from k_current in run_adaptive_k,
+  # which reports the generic floor and doesn't reflect what local FCI
+  # actually used
   k_mean <- if (any(valid)) mean(k_used[valid]) else NA_real_
 
   id_est <- if (!any(valid)) {
@@ -1063,14 +1065,6 @@ save_wasserstein_table_wide_boxed <- function(df, id_col, row_var, row_label,
   tab
 }
 
-# es. per la tabella asymptotic (d in riga, N in colonna):
-wasserstein_asymptotic_table <- save_wasserstein_table_wide_boxed(
-  asym_res, id_col = "ID_estimate", row_var = "d", row_label = "$d$",
-  col_var = "N_tot", col_label = "N",
-  caption = "Wasserstein: mean $\\pm$ sd e RMSE al variare di $N$, per ogni $d$ (Gaussian, $D=d+5$).",
-  filename = "wasserstein_asymptotic_summary_table_boxed"
-)
-
 save_wasserstein_table_boxed <- function(df, id_col, row_var, row_label,
                                           caption, filename) {
   tab <- df %>%
@@ -1102,15 +1096,3 @@ save_wasserstein_table_boxed <- function(df, id_col, row_var, row_label,
   write.csv(tab, paste0(filename, ".csv"), row.names = FALSE)
   tab
 }
-
-hcube_table <- save_wasserstein_table_boxed(
-  HyperCube_results, id_col = "ID_estimate", row_var = "d", row_label = "$d$",
-  caption = "Wasserstein: mean $\\pm$ sd e RMSE su HyperCube ($N=5000$, $D=d+1$).",
-  filename = "wasserstein_hypercube_table_boxed"
-)
-
-hball_table <- save_wasserstein_table_boxed(
-  d_Hball_results, id_col = "ID_estimate", row_var = "d", row_label = "$d$",
-  caption = "Wasserstein: mean $\\pm$ sd e RMSE su HyperBall ($N=5000$, $D=d+1$).",
-  filename = "wasserstein_hyperball_table_boxed"
-)
